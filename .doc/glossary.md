@@ -28,6 +28,8 @@ Use the canonical term in code and routes; the UI shows the Hebrew label. Never 
 | Unusual volume | `volumeRatio` | נפח חריג | Today's volume divided by the 20-day average. The app shows the ratio and flags above a configured threshold. | volume spike |
 | Agorot | `Agorot` | אגורות | 1/100 ILS. TASE quotes use it; converted to ILS at the provider boundary. | cents |
 | Poll | `Poll` | — | One cycle of fetching quotes and evaluating rules. | refresh, tick |
+| Rule | `Rule` | חוק | A limit the user set on their own portfolio: type, optional symbol or group, threshold in percent. Stored. | alert, policy |
+| Violation | `Violation` | הפרה | A fact: an enabled rule is broken on the current prices. Computed, never stored. | alert, warning |
 | Dashboard | feature folder `portfolio` | לוח בקרה | The screen showing the portfolio. | home |
 
 Currencies: `Ils`, `Usd`. MVP converts with the single manual rate `Fx:UsdIls`.

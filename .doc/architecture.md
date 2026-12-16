@@ -46,6 +46,7 @@ None. Single user, localhost only. Kestrel binds to `localhost`; CORS allows `ht
 ## External Dependencies
 - Finnhub (US quotes, profiles) — key in user-secrets `Finnhub:ApiKey`.
 - TASE: stub now; TASE Data Hub API later.
+- Anthropic API (natural-language rules, plan 004) — official `Anthropic` NuGet package, key in user-secrets `Anthropic:ApiKey`, model in `Anthropic:Model`. Receives only the user's sentence (and sector/country names). Used through `IRuleParserService`.
 - SQL Server LocalDB (`(localdb)\MSSQLLocalDB`, database `StockDesk`, Windows auth).
 
 ## Operational Concerns
@@ -66,13 +67,14 @@ None. Single user, localhost only. Kestrel binds to `localhost`; CORS allows `ht
 - **E2E isolation**: Playwright starts the API with `ASPNETCORE_ENVIRONMENT=E2E`, which uses database `StockDesk_E2E` (recreated at startup; refuses any DB name not ending in `_E2E`). The e2e global setup aborts unless `/api/health` reports `E2E`, so the dev API on port 5080 must be stopped before `npm run test:e2e`.
 - **Sector and country**: from the provider profile where available (US); editable by the user on the stock; TASE stays manual until a real provider exists.
 - **FX in the MVP**: ILS/USD live conversion is out of scope (deferred in `.plan/000-backlog.md`), but totals and percentages need one common currency. The MVP uses one manually set rate `Fx:UsdIls`, always shown in the UI. *Confirmed by the user (2026-12-16).*
-- **Rule types in the MVP**: `MaxPosition`, `MaxGroup`, `Drawdown` (chosen by the team lead on the user's behalf; add more with the `add-rule-type` skill).
+- **Rule types in the MVP**: `MaxPosition`, `MaxGroup`, `Drawdown`, `DailyChange` (add more with the `add-rule-type` skill).
 - **Volume average (decided)**: check what the Finnhub free tier offers. If daily volume history is unavailable, build the 20-day average from our own daily snapshots; until 20 days exist the UI shows "אין מספיק נתונים".
 - **TASE calendar (decided)**: trading days, hours and holidays are read from configuration, never hardcoded. Verify the current TASE schedule against the official calendar when implementing `MarketCalendarService`.
 
 - **Prices (plan 003)**: `PricePollingService` (BackgroundService) walks the symbols of each open market round-robin within the provider's call budget, upserts `Quote` rows and sends SignalR `QuoteUpdated`. A closed market gets one full pass after its close. A failure keeps the last quote, marks it stale and logs one warning per market per cycle. Screens read stored quotes only. `MarketCalendarService` reads per-market schedules from `MarketCalendar` config (time zone, trading days, per-weekday close, holidays, early closes).
 - **Portfolio math**: value = quantity x price; daily P&L = quantity x (price - previous close). Combined ILS figures and exposure need every priced position in ILS or the manual rate `Fx:UsdIls`; without it the API returns per-currency totals and `fxMissing`. Positions without a quote are counted and excluded.
 - **Finnhub client**: typed `HttpClient`, resilience handler (one retry on 5xx/network, never on 429), shared sliding-window call budget (`Finnhub:MaxCallsPerMinute`).
+- **Rules and violations (plan 005)**: only rules are stored (`Rule` table). A violation is computed: `RuleEvaluationService` evaluates the enabled rules (one `IRuleEvaluator` per type) on a `PortfolioSnapshot`, the same snapshot `PortfolioService` uses, so rule percentages equal the dashboard exposure. A max rule breaks strictly above its limit; drawdown and daily change break at or beyond X. A rule that cannot be checked (no price, no `Fx:UsdIls`, symbol not held, empty group) is reported as not checked with a reason, never as passing. `ViolationNotifier` (singleton) diffs the violation keys after each polling cycle, positions import and rule change, and sends SignalR `ViolationRaised` / `ViolationCleared`. API: `/api/rule` (CRUD, max 100 rules), `GET /api/violation`. Violation texts state facts and the user's own rule, never advice.
 
 ## Layout (as built)
 - `backend/StockDesk.sln`: `StockDesk.Api` (Controllers, Services, Repositories, Repositories/Configurations, Models, Dtos, Hubs, Options, Infrastructure, Providers/, Parsers/ reserved) and `StockDesk.Tests`.
@@ -82,6 +84,7 @@ None. Single user, localhost only. Kestrel binds to `localhost`; CORS allows `ht
 - Versions at setup: .NET 10 (LTS), EF Core 10, Angular 22, Angular Material 22, Tailwind 4, Vitest 5, Playwright.
 
 ## Change Log
+- 2026-12-16 — Rules built (plan 005): `Rule` entity, four evaluators, shared `PortfolioSnapshot`, `/api/rule`, `GET /api/violation`, SignalR `ViolationRaised`/`ViolationCleared`, rules screen, violations panel and nav badge.
 - 2026-12-16 — Market prices built (plan 003): `Quote` entity, `IMarketDataProvider` with Finnhub and the TASE stub, market calendars, polling service, portfolio value / daily P&L / exposure, `GET /api/quote`, SignalR `QuoteUpdated`.
 - 2026-12-16 — Generic CSV import built (plan 002): `POST /api/import`, `GET /api/position`, `Trade` entity, positions table on the portfolio screen, import screen, isolated E2E environment.
 - 2026-12-16 — Initial app skeleton built (plan 001): empty `GET /api/portfolio` through all layers to LocalDB, SignalR connection, Hebrew RTL shell with five placeholder screens.

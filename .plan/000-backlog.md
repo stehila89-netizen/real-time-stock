@@ -7,7 +7,7 @@ Format:
 
 
 Current queue:
-- [ ] Rules: max % in one stock, max % in one sector/country/currency, alert at -X% from average buy price, with violations on the dashboard | stack:full
+- [ ] Natural-language rules: type a rule in Hebrew, Claude translates it to a structured rule, you preview and approve before it is saved | stack:full
 - [ ] Watchlist: price, daily % change, volume vs. 20-day average | stack:full
 - [ ] Trade journal: manual entries with entry and exit reasons, linked to imported trades | stack:full
 
@@ -40,3 +40,4 @@ Priority order, highest first. Lines are intentionally written as plain text (no
 - [x] Setup an initial working app | stack:full — plan `001-2026-12-16-initial-app-setup.md`
 - [x] Import positions and trades from the generic CSV | stack:full — plan `002-2026-12-16-csv-import.md`
 - [x] Market prices: quotes from Finnhub (US) and a TASE stub, background polling, market hours, and portfolio value, daily P&L and exposure | stack:full — plan `003-2026-12-16-market-prices.md`
+- [x] Rules: max % in one stock, max % in one sector/country/currency, alert at -X% from average buy price, with violations on the dashboard | stack:full — plan `005-2026-12-16-rules.md`
