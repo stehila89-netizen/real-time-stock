@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using StockDesk.Api.Options;
+using StockDesk.Api.Parsers;
 using StockDesk.Api.Repositories;
 using StockDesk.Api.Services;
 
@@ -21,7 +22,11 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<IPositionRepository, PositionRepository>();
+        services.AddScoped<ITradeRepository, TradeRepository>();
         services.AddScoped<IPortfolioService, PortfolioService>();
+        services.AddScoped<IPositionService, PositionService>();
+        services.AddScoped<IImportService, ImportService>();
+        services.AddSingleton<IBrokerImportParser, GenericCsvImportParser>();
 
         services.AddCors(cors => cors.AddPolicy(FrontendCorsPolicy, policy => policy
             .WithOrigins(FrontendOrigin)

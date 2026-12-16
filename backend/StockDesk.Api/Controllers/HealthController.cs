@@ -4,8 +4,8 @@ namespace StockDesk.Api.Controllers;
 
 [ApiController]
 [Route("api/health")]
-public class HealthController : ControllerBase
+public class HealthController(IHostEnvironment environment) : ControllerBase
 {
     [HttpGet]
-    public IActionResult Get() => Ok(new { status = "ok" });
+    public IActionResult Get() => Ok(new { status = "ok", environment = environment.EnvironmentName });
 }

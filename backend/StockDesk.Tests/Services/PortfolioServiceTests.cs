@@ -12,6 +12,9 @@ public class PortfolioServiceTests
     {
         public Task<IReadOnlyList<Position>> ListAsync(CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<Position>>(items);
+
+        public Task ReplaceForBrokersAsync(IReadOnlyCollection<Position> positions, CancellationToken ct) =>
+            throw new NotSupportedException();
     }
 
     private sealed class FixedClock : TimeProvider

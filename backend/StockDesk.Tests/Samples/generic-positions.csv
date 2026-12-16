@@ -1,0 +1,7 @@
+﻿broker,symbol,market,quantity,avg_buy_price,currency,sector,country
+Meitav,TEVA,Tase,120,48.35,Ils,בריאות,Israel
+Meitav,NICE,Tase,15,812.5,Ils,טכנולוגיה,Israel
+Meitav,ESLT,Tase,8,1450,Ils,,
+Colmex,AAPL,Us,25,172.4,Usd,Technology,United States
+Colmex,MSFT,Us,10,331.15,Usd,Technology,United States
+Colmex,XOM,Us,40.5,104.2,Usd,Energy,United States

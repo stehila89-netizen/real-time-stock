@@ -13,6 +13,15 @@ public static class ErrorHandlingExtensions
             var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
             var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Errors");
             logger.LogError(exception, "Unhandled error. RequestId={RequestId}", context.TraceIdentifier);
+            if (exception is BadHttpRequestException bad)
+            {
+                context.Response.StatusCode = bad.StatusCode;
+                var (badCode, badMessage) = bad.StatusCode == StatusCodes.Status413PayloadTooLarge
+                    ? ("payload_too_large", "הקובץ גדול מדי (מקסימום 5MB)")
+                    : ("bad_request", "הבקשה אינה תקינה");
+                await context.Response.WriteAsJsonAsync(Build(context, badCode, badMessage));
+                return;
+            }
             context.Response.StatusCode = StatusCodes.Status500InternalServerError;
             await context.Response.WriteAsJsonAsync(Build(context, "internal_error", "אירעה שגיאה בשרת"));
         }));
@@ -26,6 +35,7 @@ public static class ErrorHandlingExtensions
                 400 => ("bad_request", "הבקשה אינה תקינה"),
                 404 => ("not_found", "המשאב לא נמצא"),
                 405 => ("method_not_allowed", "הפעולה אינה נתמכת"),
+                413 => ("payload_too_large", "הקובץ גדול מדי (מקסימום 5MB)"),
                 _ => ("error", "הבקשה נכשלה")
             };
             context.Response.ContentType = "application/json";

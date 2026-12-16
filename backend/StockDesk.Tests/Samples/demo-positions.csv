@@ -1,0 +1,7 @@
+﻿broker,symbol,market,quantity,avg_buy_price,currency,sector,country
+Meitav,LUMI,Tase,200,31.8,Ils,בנקאות,Israel
+Meitav,POLI,Tase,90,52.4,Ils,בנקאות,Israel
+Meitav,ICL,Tase,300,21.15,Ils,תעשייה,Israel
+Colmex,NVDA,Us,12,118.6,Usd,Technology,United States
+Colmex,KO,Us,60,59.25,Usd,Consumer Staples,United States
+Colmex,JNJ,Us,18.5,152.8,Usd,Healthcare,United States

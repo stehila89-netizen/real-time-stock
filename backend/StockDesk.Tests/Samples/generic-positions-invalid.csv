@@ -1,0 +1,10 @@
+broker,symbol,market,quantity,avg_buy_price,currency,sector,country
+Meitav,TEVA,Tase,120,48.35,Ils,בריאות,Israel
+Meitav,,Tase,10,5,Ils,,
+Unknown,AAPL,Us,25,172.4,Usd,Technology,United States
+Colmex,MSFT,Us,abc,331.15,Usd,,
+Colmex,XOM,Us,0,104.2,Usd,,
+Colmex,IBM,Us,5,130,Ils,,
+Meitav,TEVA,Tase,5,50,Ils,,
+Colmex,GOOG,Nasdaq,5,140,Usd,,
+Colmex,NVDA,Us,2,-1,Usd,,

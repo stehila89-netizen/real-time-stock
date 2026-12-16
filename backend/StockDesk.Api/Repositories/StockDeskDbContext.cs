@@ -6,6 +6,7 @@ namespace StockDesk.Api.Repositories;
 public class StockDeskDbContext(DbContextOptions<StockDeskDbContext> options) : DbContext(options)
 {
     public DbSet<Position> Positions => Set<Position>();
+    public DbSet<Trade> Trades => Set<Trade>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
