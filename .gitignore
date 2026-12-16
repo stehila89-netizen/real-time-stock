@@ -1,0 +1,43 @@
+# Secrets and key-bearing config — never commit
+.env
+.env.*
+!.env.example
+.envrc
+secrets.json
+appsettings.*.local.json
+appsettings.Secrets.json
+appsettings.Local.json
+*.pfx
+*.key
+*.pem
+
+# Claude Code local state
+.claude/settings.local.json
+
+# Dev-loop output (README is kept)
+.orchestrate/*
+!.orchestrate/README.md
+
+# Real broker exports — only anonymized files under backend/StockDesk.Tests/Samples/ are allowed
+imports/
+*.local.csv
+*.local.xlsx
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# Node / Angular
+node_modules/
+frontend/dist/
+frontend/.angular/
+playwright-report/
+test-results/
+coverage/
+
+# OS / editor
+.DS_Store
+Thumbs.db
