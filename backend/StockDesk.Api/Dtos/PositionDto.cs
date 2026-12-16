@@ -1,5 +1,6 @@
 namespace StockDesk.Api.Dtos;
 
+/// <summary>A held position. The price fields are null while no quote is stored for the symbol.</summary>
 public record PositionDto(
     int Id,
     string Broker,
@@ -10,4 +11,11 @@ public record PositionDto(
     string Currency,
     string? Sector,
     string? Country,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    decimal? Price,
+    decimal? Value,
+    decimal? DayChangePercent,
+    decimal? DayPnl,
+    DateTimeOffset? QuoteAsOf,
+    bool IsStub,
+    bool IsStale);
