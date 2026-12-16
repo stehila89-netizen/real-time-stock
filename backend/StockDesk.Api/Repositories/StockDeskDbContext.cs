@@ -8,6 +8,7 @@ public class StockDeskDbContext(DbContextOptions<StockDeskDbContext> options) : 
     public DbSet<Position> Positions => Set<Position>();
     public DbSet<Trade> Trades => Set<Trade>();
     public DbSet<Quote> Quotes => Set<Quote>();
+    public DbSet<Rule> Rules => Set<Rule>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

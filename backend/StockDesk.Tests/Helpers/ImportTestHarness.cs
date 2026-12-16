@@ -13,6 +13,7 @@ public sealed class ImportTestHarness : IDisposable
 {
     public StockDeskDbContext Db { get; }
     public FakeHubContext Hub { get; } = new();
+    public FakeViolationNotifier Violations { get; } = new();
     public ListLogger<ImportService> Log { get; } = new();
     public ImportService Service { get; }
 
@@ -27,6 +28,7 @@ public sealed class ImportTestHarness : IDisposable
             new PositionRepository(Db),
             new TradeRepository(Db),
             Hub,
+            Violations,
             TimeProvider.System,
             Log);
     }

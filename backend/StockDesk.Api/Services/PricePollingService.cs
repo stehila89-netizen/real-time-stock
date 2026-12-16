@@ -16,6 +16,7 @@ public class PricePollingService(
     IServiceScopeFactory scopeFactory,
     IMarketCalendarService calendar,
     IHubContext<LiveHub> hub,
+    IViolationNotifier violations,
     TimeProvider clock,
     IOptions<MarketDataOptions> options,
     ILogger<PricePollingService> log) : BackgroundService
@@ -123,7 +124,10 @@ public class PricePollingService(
         }
 
         if (updated > 0)
+        {
             await hub.Clients.All.SendAsync(QuoteUpdatedEvent, ct);
+            await violations.RefreshAsync(ct);
+        }
     }
 
     // Open market: always. Closed market: one full pass after the close, to capture the closing price.

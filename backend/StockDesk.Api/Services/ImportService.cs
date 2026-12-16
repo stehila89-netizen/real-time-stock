@@ -11,6 +11,7 @@ public class ImportService(
     IPositionRepository positions,
     ITradeRepository trades,
     IHubContext<LiveHub> hub,
+    IViolationNotifier violations,
     TimeProvider clock,
     ILogger<ImportService> logger) : IImportService
 {
@@ -60,6 +61,8 @@ public class ImportService(
             parsed.Kind, positionsImported, tradesImported, tradesSkipped);
 
         await hub.Clients.All.SendAsync("PortfolioChanged", ct);
+        if (parsed.Kind == ImportKind.Positions)
+            await violations.RefreshAsync(ct);
         return new ImportResultDto(parser.Format.ToString(), parsed.Kind.ToString()!, positionsImported, tradesImported, tradesSkipped, []);
     }
 

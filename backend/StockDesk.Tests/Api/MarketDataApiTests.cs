@@ -1,4 +1,6 @@
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -66,9 +68,12 @@ public class MarketDataApiTests
     [Fact]
     public void The_shipped_configuration_binds_the_market_calendars_and_keeps_the_key_empty()
     {
+        // Read the shipped file only (no user-secrets, no environment), exactly as committed.
         using var factory = new StockDeskFactory();
-        var calendar = factory.Services.GetRequiredService<IOptions<MarketCalendarOptions>>().Value;
-        var finnhub = factory.Services.GetRequiredService<IOptions<FinnhubOptions>>().Value;
+        var root = factory.Services.GetRequiredService<IWebHostEnvironment>().ContentRootPath;
+        var shipped = new ConfigurationBuilder().SetBasePath(root).AddJsonFile("appsettings.json").Build();
+        var calendar = shipped.GetSection(MarketCalendarOptions.Section).Get<MarketCalendarOptions>()!;
+        var finnhub = shipped.GetSection(FinnhubOptions.Section).Get<FinnhubOptions>()!;
 
         var us = calendar.Markets[Market.Us];
         Assert.Equal(new TimeOnly(9, 30), us.Open);
@@ -81,6 +86,7 @@ public class MarketDataApiTests
         Assert.Contains(DayOfWeek.Friday, calendar.Markets[Market.Tase].TradingDays);
         var friday = Assert.Single(calendar.Markets[Market.Tase].DayCloses);
         Assert.Equal((DayOfWeek.Friday, new TimeOnly(14, 0)), (friday.Day, friday.Close));
-        Assert.Equal(string.Empty, finnhub.ApiKey);
+        // Not Assert.Equal: a failure message would print the value of a real key.
+        Assert.True(string.IsNullOrEmpty(finnhub.ApiKey), "appsettings.json must keep Finnhub:ApiKey empty");
     }
 }

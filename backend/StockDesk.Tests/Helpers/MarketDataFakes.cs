@@ -51,3 +51,14 @@ public sealed class FakeCalendar : IMarketCalendarService
     public DateTimeOffset? LastCloseUtc(Market market, DateTimeOffset nowUtc) =>
         LastClose.TryGetValue(market, out var close) ? close : null;
 }
+
+public sealed class FakeViolationNotifier : IViolationNotifier
+{
+    public int Refreshes { get; private set; }
+
+    public Task RefreshAsync(CancellationToken ct)
+    {
+        Refreshes++;
+        return Task.CompletedTask;
+    }
+}

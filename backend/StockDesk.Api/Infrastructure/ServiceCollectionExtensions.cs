@@ -5,6 +5,7 @@ using StockDesk.Api.Parsers;
 using StockDesk.Api.Providers;
 using StockDesk.Api.Repositories;
 using StockDesk.Api.Services;
+using StockDesk.Api.Services.Rules;
 
 namespace StockDesk.Api.Infrastructure;
 
@@ -27,6 +28,14 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPositionRepository, PositionRepository>();
         services.AddScoped<ITradeRepository, TradeRepository>();
         services.AddScoped<IQuoteRepository, QuoteRepository>();
+        services.AddScoped<IRuleRepository, RuleRepository>();
+        services.AddScoped<IRuleService, RuleService>();
+        services.AddScoped<IRuleEvaluationService, RuleEvaluationService>();
+        services.AddSingleton<IRuleEvaluator, MaxPositionEvaluator>();
+        services.AddSingleton<IRuleEvaluator, MaxGroupEvaluator>();
+        services.AddSingleton<IRuleEvaluator, DrawdownEvaluator>();
+        services.AddSingleton<IRuleEvaluator, DailyChangeEvaluator>();
+        services.AddSingleton<IViolationNotifier, ViolationNotifier>();
         services.AddScoped<IPortfolioService, PortfolioService>();
         services.AddScoped<IQuoteService, QuoteService>();
         services.AddScoped<IPositionService, PositionService>();

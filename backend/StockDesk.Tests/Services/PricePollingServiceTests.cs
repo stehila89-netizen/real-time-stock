@@ -18,6 +18,7 @@ public sealed class PricePollingServiceTests : IDisposable
     private readonly FakeMarketDataProvider _tase = new(Market.Tase);
     private readonly FakeCalendar _calendar = new();
     private readonly FakeHubContext _hub = new();
+    private readonly FakeViolationNotifier _violations = new();
     private readonly ListLogger<PricePollingService> _log = new();
     private readonly MutableClock _clock = new(Now);
 
@@ -34,7 +35,7 @@ public sealed class PricePollingServiceTests : IDisposable
     }
 
     private PricePollingService Poller(int intervalSeconds = 60, bool ignoreHours = false) => new(
-        _services.GetRequiredService<IServiceScopeFactory>(), _calendar, _hub, _clock,
+        _services.GetRequiredService<IServiceScopeFactory>(), _calendar, _hub, _violations, _clock,
         Microsoft.Extensions.Options.Options.Create(new MarketDataOptions { PollIntervalSeconds = intervalSeconds, IgnoreMarketHours = ignoreHours }),
         _log);
 
@@ -221,6 +222,7 @@ public sealed class PricePollingServiceTests : IDisposable
         await Poller().RunCycleAsync(CancellationToken.None);
 
         Assert.Contains(PricePollingService.QuoteUpdatedEvent, _hub.Sent);
+        Assert.Equal(1, _violations.Refreshes);
     }
 
     [Fact]
@@ -231,6 +233,7 @@ public sealed class PricePollingServiceTests : IDisposable
         await Poller().RunCycleAsync(CancellationToken.None);
 
         Assert.Empty(_hub.Sent);
+        Assert.Equal(0, _violations.Refreshes);
     }
 
     [Fact]

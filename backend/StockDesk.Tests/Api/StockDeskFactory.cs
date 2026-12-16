@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,13 @@ public class StockDeskFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
+        // Development loads the developer's user-secrets (real API key, real exchange rate). Tests must never
+        // see them: no network calls and no results that depend on the machine. Added last, so it wins.
+        builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Finnhub:ApiKey"] = "",
+            ["Fx:UsdIls"] = "0",
+        }));
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<DbContextOptions<StockDeskDbContext>>();
