@@ -36,6 +36,9 @@ cd frontend && npm run lint
 npm test                          # repo root: hooks + conventions
 ```
 
+## Troubleshooting
+- Browser shows `ERR_EMPTY_RESPONSE` / `ERR_CONNECTION_RESET` and `npm start` exited with code 134 ("Zone Allocation failed"): the Angular dev-server cache in `frontend/.angular/cache` is corrupt. Run `cd frontend && npx ng cache clean`, then `npm start`.
+
 ## Hard rules
 - **Read-only.** Never place, modify or cancel buy/sell orders. No code path may call a broker's trading API.
 - **Never store broker passwords** or session tokens — not in code, DB, logs or files.
