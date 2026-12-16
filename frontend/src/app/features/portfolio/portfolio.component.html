@@ -113,6 +113,39 @@
       }
 
       <div class="mt-4 flex flex-col gap-3">
+        <mat-expansion-panel [expanded]="true" data-testid="violations-panel">
+          <mat-expansion-panel-header>
+            <mat-panel-title>הפרות</mat-panel-title>
+          </mat-expansion-panel-header>
+          @if (violations(); as v) {
+            @if (v.violations.length === 0) {
+              <p class="text-muted" data-testid="no-violations">
+                אין הפרות של הכללים שהגדרת. הכללים מוגדרים במסך חוקים.
+              </p>
+            } @else {
+              <ul class="flex flex-col gap-2">
+                @for (item of v.violations; track item.ruleId + item.subject) {
+                  <li
+                    class="rounded-card border border-border p-3 text-danger"
+                    data-testid="violation-item"
+                  >
+                    {{ violationSentence(item) }}
+                    @if (item.isStub) {
+                      <span class="ms-1 text-xs text-muted">(הדגמה)</span>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+            @if (v.notChecked.length > 0) {
+              <p class="mt-2 text-sm text-muted" data-testid="not-checked-note">
+                {{ v.notChecked.length }} כללים לא נבדקו (פירוט במסך חוקים).
+              </p>
+            }
+          } @else {
+            <p class="text-muted">טוען...</p>
+          }
+        </mat-expansion-panel>
         @if (positions().length > 0) {
           <mat-expansion-panel [expanded]="true" data-testid="positions-panel">
             <mat-expansion-panel-header>

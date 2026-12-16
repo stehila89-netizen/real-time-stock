@@ -26,6 +26,14 @@
     >
       <svg lucideShieldCheck class="size-5"></svg>
       חוקים
+      @if (violations.count() > 0) {
+        <span
+          class="ms-auto rounded-full bg-danger px-2 text-xs text-on-primary"
+          data-testid="violation-badge"
+          [attr.aria-label]="violations.count() + ' הפרות'"
+          >{{ violations.count() }}</span
+        >
+      }
     </a>
     <a
       routerLink="/trade"

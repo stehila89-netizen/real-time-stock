@@ -4,8 +4,10 @@ import { Observable, Subject, of, throwError } from 'rxjs'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiService } from '../../core/api.service'
 import { LiveService } from '../../core/live.service'
+import { ViolationService } from '../../core/violation.service'
 import { Portfolio } from '../../models/portfolio.model'
 import { Position } from '../../models/position.model'
+import { Violations } from '../../models/violation.model'
 import { PortfolioComponent } from './portfolio.component'
 
 vi.mock('ngx-sonner', () => ({ toast: { error: vi.fn() } }))
@@ -114,15 +116,27 @@ const pricedPositions: Position[] = [
   },
 ]
 
+const noViolations: Violations = {
+  asOf: '2026-12-16T10:00:00Z',
+  violations: [],
+  notChecked: [],
+  positionsWithoutPrice: 0,
+}
+
 function setup(
   getPortfolio: () => Observable<Portfolio>,
   getPositions: () => Observable<Position[]> = () => of([]),
+  violations: Violations | null = noViolations,
 ) {
   const live = { portfolioChanged: signal(0), quoteUpdated: signal(0) }
   TestBed.configureTestingModule({
     providers: [
       { provide: ApiService, useValue: { getPortfolio, getPositions } },
       { provide: LiveService, useValue: live },
+      {
+        provide: ViolationService,
+        useValue: { result: signal(violations), refresh: () => undefined },
+      },
     ],
   })
   const fixture = TestBed.createComponent(PortfolioComponent)
@@ -146,7 +160,7 @@ describe('PortfolioComponent', () => {
 
     expect(text(el, 'position-count')).toBe('0')
     expect(text(el, 'empty-state')).toContain('אין עדיין פוזיציות')
-    expect(el.querySelectorAll('mat-expansion-panel').length).toBe(4)
+    expect(el.querySelectorAll('mat-expansion-panel').length).toBe(5)
     expect(el.querySelector('[data-testid="positions-panel"]')).toBeNull()
     expect(text(el, 'total-value')).toBe('—')
     expect(el.querySelector('[data-testid="quote-age"]')).toBeNull()
@@ -159,7 +173,7 @@ describe('PortfolioComponent', () => {
     )
     await fixture.whenStable()
 
-    expect(el.querySelectorAll('mat-expansion-panel').length).toBe(5)
+    expect(el.querySelectorAll('mat-expansion-panel').length).toBe(6)
     expect(el.querySelector('[data-testid="empty-state"]')).toBeNull()
     expect(el.querySelectorAll('[data-testid="position-row"]').length).toBe(2)
     expect(el.querySelectorAll('[data-testid="position-card"]').length).toBe(2)
@@ -273,6 +287,74 @@ describe('PortfolioComponent', () => {
     expect(getPortfolio).toHaveBeenCalledTimes(2)
     expect(el.querySelector('[data-testid="loading"]')).toBeNull()
     expect(el.querySelector('[data-testid="summary"]')).not.toBeNull()
+  })
+
+  it('says there are no violations when none are broken', async () => {
+    const { fixture, el } = setup(
+      () => of(priced),
+      () => of(pricedPositions),
+    )
+    await fixture.whenStable()
+
+    expect(text(el, 'no-violations')).toContain('אין הפרות')
+    expect(el.querySelector('[data-testid="violation-item"]')).toBeNull()
+  })
+
+  it('shows each violation as the rule and the fact, with a demo label on demo prices', async () => {
+    const broken: Violations = {
+      ...noViolations,
+      violations: [
+        {
+          ruleId: 1,
+          ruleType: 'MaxPosition',
+          subject: 'TEVA',
+          actual: 12.4,
+          limit: 10,
+          groupKind: null,
+          isStub: true,
+        },
+        {
+          ruleId: 2,
+          ruleType: 'DailyChange',
+          subject: 'AAPL',
+          actual: -6.25,
+          limit: 5,
+          groupKind: null,
+          isStub: false,
+        },
+      ],
+    }
+    const { fixture, el } = setup(
+      () => of(priced),
+      () => of(pricedPositions),
+      broken,
+    )
+    await fixture.whenStable()
+
+    const items = Array.from(el.querySelectorAll('[data-testid="violation-item"]')).map((li) =>
+      (li.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    )
+    expect(items).toHaveLength(2)
+    expect(items[0]).toContain('הכלל שלך: מקסימום 10% מהתיק במניה. TEVA: 12.4%')
+    expect(items[0]).toContain('(הדגמה)')
+    expect(items[1]).toContain('AAPL: ירידה של 6.25% היום')
+    expect(el.querySelector('[data-testid="no-violations"]')).toBeNull()
+  })
+
+  it('counts the rules that could not be checked', async () => {
+    const skipped: Violations = {
+      ...noViolations,
+      notChecked: [{ ruleId: 3, reason: 'fx_missing' }],
+    }
+    const { fixture, el } = setup(
+      () => of(priced),
+      () => of(pricedPositions),
+      skipped,
+    )
+    await fixture.whenStable()
+
+    expect(text(el, 'not-checked-note')).toContain('1 כללים לא נבדקו')
+    expect(text(el, 'no-violations')).toContain('אין הפרות')
   })
 
   it('uses data wording only, with no advice words', async () => {

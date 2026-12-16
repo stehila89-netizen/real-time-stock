@@ -1,2 +1,215 @@
-<app-page-header title="חוקים" />
-<app-empty-state message="המסך ייבנה בהמשך." />
+<app-page-header title="חוקים">
+  <button
+    actions
+    type="button"
+    class="inline-flex items-center gap-2 rounded-card bg-primary px-3 py-2 text-sm text-on-primary"
+    data-testid="add-rule"
+    (click)="openNew()"
+  >
+    <svg lucidePlus class="size-4"></svg>
+    הוספת כלל
+  </button>
+</app-page-header>
+
+@switch (state()) {
+  @case ('loading') {
+    <div class="rounded-card bg-card p-8 text-center text-muted" data-testid="loading">טוען...</div>
+  }
+  @case ('error') {
+    <app-empty-state message="לא הצלחנו לטעון את הכללים. נסה לרענן." />
+  }
+  @default {
+    <div class="flex flex-col gap-3">
+      @if (formOpen()) {
+        <form
+          class="rounded-card border border-border bg-card p-4"
+          data-testid="rule-form"
+          [formGroup]="form"
+          (ngSubmit)="save()"
+        >
+          <h2 class="mb-3 text-lg font-semibold">
+            {{ editingId() === null ? 'כלל חדש' : 'עריכת כלל' }}
+          </h2>
+
+          <div class="grid gap-3 sm:grid-cols-2">
+            <mat-form-field>
+              <mat-label>סוג הכלל</mat-label>
+              <mat-select formControlName="type" data-testid="rule-type">
+                @for (t of ruleTypes; track t) {
+                  <mat-option [value]="t">{{ ruleTypeLabel(t) }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>{{ thresholdLabel() }}</mat-label>
+              <input
+                matInput
+                type="number"
+                step="any"
+                dir="ltr"
+                formControlName="threshold"
+                data-testid="rule-threshold"
+              />
+              <mat-hint>מספר בין 0 ל-100</mat-hint>
+              @if (form.controls.threshold.invalid && form.controls.threshold.touched) {
+                <mat-error>יש להזין אחוז בין 0 ל-100</mat-error>
+              }
+            </mat-form-field>
+
+            @if (isGroupRule()) {
+              <mat-form-field>
+                <mat-label>סוג הקבוצה</mat-label>
+                <mat-select formControlName="groupKind" data-testid="rule-group-kind">
+                  @for (k of groupKinds; track k) {
+                    <mat-option [value]="k">{{ groupKindLabel(k) }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field>
+                <mat-label>שם הקבוצה</mat-label>
+                <mat-select formControlName="groupValue" data-testid="rule-group-value">
+                  @for (name of groupOptions(); track name) {
+                    <mat-option [value]="name">
+                      {{ form.controls.groupKind.value === 'Currency' ? currencyName(name) : name }}
+                    </mat-option>
+                  }
+                  <mat-option [value]="otherGroup">אחר...</mat-option>
+                </mat-select>
+                @if (groupOptions().length === 0) {
+                  <mat-hint>אין עדיין שמות בתיק. אפשר לבחור "אחר" ולהקליד שם</mat-hint>
+                }
+              </mat-form-field>
+
+              @if (groupValue() === otherGroup) {
+                <mat-form-field>
+                  <mat-label>שם הקבוצה (הקלדה חופשית)</mat-label>
+                  <input matInput formControlName="customValue" data-testid="rule-custom-value" />
+                </mat-form-field>
+              }
+            } @else {
+              <mat-form-field>
+                <mat-label>סימול (אפשר להשאיר ריק)</mat-label>
+                <input
+                  matInput
+                  dir="ltr"
+                  formControlName="symbol"
+                  data-testid="rule-symbol"
+                  placeholder="TEVA"
+                />
+                <mat-hint>ריק פירושו כל המניות</mat-hint>
+              </mat-form-field>
+            }
+          </div>
+
+          <mat-slide-toggle class="mt-3" formControlName="enabled">הכלל פעיל</mat-slide-toggle>
+
+          @if (formErrors().length > 0) {
+            <ul class="mt-3 text-danger" data-testid="form-errors">
+              @for (error of formErrors(); track error) {
+                <li>{{ error }}</li>
+              }
+            </ul>
+          }
+
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button
+              type="submit"
+              class="rounded-card bg-primary px-4 py-2 text-on-primary disabled:opacity-50"
+              data-testid="save-rule"
+              [disabled]="saving()"
+            >
+              {{ saving() ? 'שומר...' : 'שמירה' }}
+            </button>
+            <button
+              type="button"
+              class="rounded-card border border-border bg-card px-4 py-2"
+              data-testid="cancel-rule"
+              (click)="closeForm()"
+            >
+              ביטול
+            </button>
+          </div>
+        </form>
+      }
+
+      @if (rules().length === 0) {
+        <app-empty-state message="עדיין לא הגדרת כללים. אפשר להוסיף כלל בכפתור למעלה." />
+      } @else {
+        <ul class="flex flex-col gap-2" data-testid="rule-list">
+          @for (rule of rules(); track rule.id) {
+            <li
+              class="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-card p-4"
+              data-testid="rule-item"
+            >
+              <div class="min-w-0 flex-1">
+                <div class="font-semibold" data-testid="rule-sentence">
+                  {{ ruleSentence(rule) }}
+                </div>
+                <div class="text-sm text-muted">{{ ruleTypeLabel(rule.type) }}</div>
+                @let st = status(rule);
+                <div
+                  class="mt-1 text-sm"
+                  data-testid="rule-status"
+                  [class.text-danger]="st.kind === 'violated'"
+                  [class.text-muted]="st.kind === 'off' || st.kind === 'unchecked'"
+                  [class.text-ok]="st.kind === 'fine'"
+                >
+                  {{ st.text }}
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <mat-slide-toggle
+                  [checked]="rule.enabled"
+                  (change)="toggle(rule)"
+                  data-testid="rule-toggle"
+                  aria-label="הפעלה וכיבוי של הכלל"
+                />
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 rounded-card border border-border px-3 py-2 text-sm"
+                  data-testid="edit-rule"
+                  (click)="edit(rule)"
+                >
+                  <svg lucidePencil class="size-4"></svg>
+                  עריכה
+                </button>
+                @if (confirmDeleteId() === rule.id) {
+                  <span class="text-sm">למחוק את הכלל?</span>
+                  <button
+                    type="button"
+                    class="rounded-card bg-danger px-3 py-2 text-sm text-on-primary"
+                    data-testid="confirm-delete"
+                    (click)="confirmDelete(rule)"
+                  >
+                    כן, למחוק
+                  </button>
+                  <button
+                    type="button"
+                    class="rounded-card border border-border px-3 py-2 text-sm"
+                    data-testid="cancel-delete"
+                    (click)="cancelDelete()"
+                  >
+                    לא
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1 rounded-card border border-border px-3 py-2 text-sm"
+                    data-testid="delete-rule"
+                    (click)="askDelete(rule)"
+                  >
+                    <svg lucideTrash2 class="size-4"></svg>
+                    מחיקה
+                  </button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+}

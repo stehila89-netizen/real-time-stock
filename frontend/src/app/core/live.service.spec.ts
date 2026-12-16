@@ -77,6 +77,17 @@ describe('LiveService', () => {
     expect(live.portfolioChanged()).toBe(0)
   })
 
+  it('counts ViolationRaised and ViolationCleared events together', async () => {
+    hub.connection.start.mockResolvedValue(undefined)
+    const live = TestBed.inject(LiveService)
+    await live.connect()
+
+    hub.handlers['ViolationRaised']()
+    hub.handlers['ViolationCleared']()
+
+    expect(live.violationChanged()).toBe(2)
+  })
+
   it('stays disconnected when the server is unreachable', async () => {
     hub.connection.start.mockRejectedValue(new Error('down'))
     const live = TestBed.inject(LiveService)

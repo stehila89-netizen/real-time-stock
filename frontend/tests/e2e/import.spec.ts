@@ -15,7 +15,7 @@ test('starts with an empty portfolio', async ({ page }) => {
   await page.goto('/portfolio')
   await expect(page.getByTestId('position-count')).toHaveText('0')
   await expect(page.getByTestId('empty-state')).toContainText('אין עדיין פוזיציות')
-  await expect(page.locator('mat-expansion-panel')).toHaveCount(4)
+  await expect(page.locator('mat-expansion-panel')).toHaveCount(5)
 })
 
 test('importing the positions sample shows the result', async ({ page }) => {
@@ -35,7 +35,7 @@ test('the portfolio now lists the six positions', async ({ page }) => {
   await expect(page.getByTestId('positions-panel')).toContainText('TEVA')
   await expect(page.getByTestId('positions-panel')).toContainText('מיטב')
   await expect(page.getByTestId('positions-panel')).toContainText('קולמקס')
-  await expect(page.locator('mat-expansion-panel')).toHaveCount(5)
+  await expect(page.locator('mat-expansion-panel')).toHaveCount(6)
   await expect(page.getByTestId('empty-state')).toHaveCount(0)
 })
 

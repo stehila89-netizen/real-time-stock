@@ -14,6 +14,7 @@ import { toast } from 'ngx-sonner'
 import { forkJoin } from 'rxjs'
 import { ApiService } from '../../core/api.service'
 import { LiveService } from '../../core/live.service'
+import { ViolationService } from '../../core/violation.service'
 import { Exposure, Portfolio } from '../../models/portfolio.model'
 import { Position } from '../../models/position.model'
 import { EmptyStateComponent } from '../../shared/empty-state.component'
@@ -26,6 +27,7 @@ import {
   signed,
 } from '../../shared/labels'
 import { PageHeaderComponent } from '../../shared/page-header.component'
+import { notCheckedLabel, violationSentence } from '../../shared/rule-text'
 
 type LoadState = 'loading' | 'ready' | 'error'
 
@@ -47,6 +49,11 @@ type LoadState = 'loading' | 'ready' | 'error'
 export class PortfolioComponent {
   private readonly api = inject(ApiService)
   private readonly live = inject(LiveService)
+  private readonly violationService = inject(ViolationService)
+
+  readonly violations = this.violationService.result
+  readonly violationSentence = violationSentence
+  readonly notCheckedLabel = notCheckedLabel
 
   readonly state = signal<LoadState>('loading')
   readonly portfolio = signal<Portfolio | null>(null)
