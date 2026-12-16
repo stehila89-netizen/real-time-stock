@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common'
+import { DatePipe, DecimalPipe } from '@angular/common'
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,7 +17,14 @@ import { LiveService } from '../../core/live.service'
 import { Exposure, Portfolio } from '../../models/portfolio.model'
 import { Position } from '../../models/position.model'
 import { EmptyStateComponent } from '../../shared/empty-state.component'
-import { brokerLabel, currencyLabel, marketLabel } from '../../shared/labels'
+import {
+  brokerLabel,
+  changeClass,
+  currencyLabel,
+  exposureKeyLabel,
+  marketLabel,
+  signed,
+} from '../../shared/labels'
 import { PageHeaderComponent } from '../../shared/page-header.component'
 
 type LoadState = 'loading' | 'ready' | 'error'
@@ -30,6 +37,7 @@ type LoadState = 'loading' | 'ready' | 'error'
     MatExpansionModule,
     MatTableModule,
     DatePipe,
+    DecimalPipe,
     LucideRefreshCw,
   ],
   templateUrl: './portfolio.component.html',
@@ -44,10 +52,23 @@ export class PortfolioComponent {
   readonly portfolio = signal<Portfolio | null>(null)
   readonly positions = signal<Position[]>([])
 
-  readonly positionColumns = ['broker', 'symbol', 'market', 'quantity', 'avgBuyPrice', 'sector']
+  readonly positionColumns = [
+    'broker',
+    'symbol',
+    'market',
+    'quantity',
+    'avgBuyPrice',
+    'price',
+    'dayChange',
+    'value',
+    'sector',
+  ]
   readonly brokerLabel = brokerLabel
   readonly marketLabel = marketLabel
   readonly currencyLabel = currencyLabel
+  readonly exposureKeyLabel = exposureKeyLabel
+  readonly signed = signed
+  readonly changeClass = changeClass
 
   readonly sections: { key: keyof Exposure; title: string }[] = [
     { key: 'stock', title: 'חשיפה לפי מניה' },
@@ -57,15 +78,17 @@ export class PortfolioComponent {
   ]
 
   constructor() {
-    // Loads once, then again on every PortfolioChanged event from SignalR.
+    // Loads once, then again on every PortfolioChanged (import) and QuoteUpdated (new prices) event.
     effect(() => {
       this.live.portfolioChanged()
+      this.live.quoteUpdated()
       untracked(() => this.load())
     })
   }
 
   load(): void {
-    this.state.set('loading')
+    // Refreshes keep the data on screen; only the very first load shows the loading state.
+    if (!this.portfolio()) this.state.set('loading')
     forkJoin({ portfolio: this.api.getPortfolio(), positions: this.api.getPositions() }).subscribe({
       next: ({ portfolio, positions }) => {
         this.portfolio.set(portfolio)

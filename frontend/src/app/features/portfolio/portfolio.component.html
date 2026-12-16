@@ -19,7 +19,7 @@
   }
   @default {
     @if (portfolio(); as p) {
-      <section class="mb-4 grid gap-3 sm:grid-cols-2" data-testid="summary">
+      <section class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="summary">
         <div class="rounded-card border border-border bg-card p-4">
           <div class="text-sm text-muted">מספר פוזיציות</div>
           <div class="text-3xl font-semibold" dir="ltr" data-testid="position-count">
@@ -27,10 +27,86 @@
           </div>
         </div>
         <div class="rounded-card border border-border bg-card p-4">
-          <div class="text-sm text-muted">נתונים נכונים ל</div>
-          <div class="text-lg" dir="ltr">{{ p.asOf | date: 'dd/MM/yyyy HH:mm:ss' }}</div>
+          <div class="text-sm text-muted">שווי התיק</div>
+          @if (p.totalValueIls !== null) {
+            <div class="text-3xl font-semibold" dir="ltr" data-testid="total-value">
+              ₪{{ p.totalValueIls | number: '1.0-2' }}
+            </div>
+          } @else {
+            <div class="text-3xl font-semibold" data-testid="total-value">—</div>
+          }
+        </div>
+        <div class="rounded-card border border-border bg-card p-4">
+          <div class="text-sm text-muted">שינוי יומי</div>
+          @if (p.totalDayPnlIls !== null) {
+            <div
+              class="text-3xl font-semibold"
+              [class]="changeClass(p.totalDayPnlIls)"
+              dir="ltr"
+              data-testid="day-pnl"
+            >
+              ₪{{ signed(p.totalDayPnlIls) }}
+            </div>
+          } @else {
+            <div class="text-3xl font-semibold" data-testid="day-pnl">—</div>
+          }
+        </div>
+        <div class="rounded-card border border-border bg-card p-4">
+          <div class="text-sm text-muted">שער דולר-שקל</div>
+          @if (p.fxUsdIls !== null) {
+            <div class="text-3xl font-semibold" dir="ltr" data-testid="fx-rate">
+              {{ p.fxUsdIls | number: '1.0-4' }}
+            </div>
+            <div class="text-xs text-muted">שער ידני מהגדרות השרת</div>
+          } @else {
+            <div class="text-3xl font-semibold" data-testid="fx-rate">לא הוגדר</div>
+          }
         </div>
       </section>
+
+      @if (p.totals.length > 0) {
+        <ul class="mb-3 flex flex-wrap gap-x-6 gap-y-1 text-sm" data-testid="currency-totals">
+          @for (t of p.totals; track t.currency) {
+            <li>
+              <span class="text-muted">סה״כ ב{{ t.currency === 'Ils' ? 'שקלים' : 'דולרים' }}:</span>
+              <span dir="ltr" class="ms-1">
+                {{ currencyLabel(t.currency) }}{{ t.value | number: '1.0-2' }}
+              </span>
+              <span dir="ltr" class="ms-1" [class]="changeClass(t.dayPnl)">
+                ({{ signed(t.dayPnl) }})
+              </span>
+            </li>
+          }
+        </ul>
+      }
+
+      <div class="mb-3 flex flex-col gap-1 text-sm text-muted" data-testid="notices">
+        @if (p.oldestQuoteAsOf) {
+          <p data-testid="quote-age">
+            מחירים נכונים ל-<span dir="ltr">{{ p.oldestQuoteAsOf | date: 'dd/MM HH:mm' }}</span
+            >. המחירים עשויים להיות מעוכבים עד 15 דקות.
+          </p>
+        }
+        @if (p.hasStubQuotes) {
+          <p data-testid="stub-notice">חלק מהמחירים הם נתוני הדגמה (ספק מחירים לא אמיתי).</p>
+        }
+        @if (p.hasStaleQuotes) {
+          <p data-testid="stale-notice">
+            עדכון המחיר נכשל בחלק מהמניות, ומוצג המחיר האחרון שהתקבל.
+          </p>
+        }
+        @if (p.positionsWithoutPrice > 0) {
+          <p data-testid="missing-prices">
+            {{ p.positionsWithoutPrice }} פוזיציות ללא מחיר, והן לא נכללות בסכומים.
+          </p>
+        }
+        @if (p.fxMissing) {
+          <p data-testid="fx-missing">
+            שער דולר-שקל לא הוגדר, ולכן אין סכום כולל וחשיפות. הגדרה: Fx:UsdIls ב-user-secrets של
+            השרת.
+          </p>
+        }
+      </div>
 
       @if (positions().length === 0) {
         <app-empty-state message="אין עדיין פוזיציות בתיק. אפשר לייבא קובץ במסך הייבוא." />
@@ -67,6 +143,49 @@
                     {{ row.avgBuyPrice }} {{ currencyLabel(row.currency) }}
                   </td>
                 </ng-container>
+                <ng-container matColumnDef="price">
+                  <th mat-header-cell *matHeaderCellDef>מחיר</th>
+                  <td mat-cell *matCellDef="let row" dir="ltr" data-testid="price">
+                    @if (row.price !== null) {
+                      {{ row.price | number: '1.2-2' }} {{ currencyLabel(row.currency) }}
+                      @if (row.isStub) {
+                        <span class="ms-1 text-xs text-muted" data-testid="demo-label">הדגמה</span>
+                      }
+                      @if (row.isStale) {
+                        <span class="ms-1 text-xs text-danger" data-testid="stale-label"
+                          >לא עדכני</span
+                        >
+                      }
+                    } @else {
+                      <span class="text-muted" dir="rtl">אין מחיר</span>
+                    }
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="dayChange">
+                  <th mat-header-cell *matHeaderCellDef>שינוי יומי</th>
+                  <td
+                    mat-cell
+                    *matCellDef="let row"
+                    dir="ltr"
+                    [class]="changeClass(row.dayChangePercent)"
+                  >
+                    @if (row.dayChangePercent !== null) {
+                      {{ signed(row.dayChangePercent) }}%
+                    } @else {
+                      —
+                    }
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="value">
+                  <th mat-header-cell *matHeaderCellDef>שווי</th>
+                  <td mat-cell *matCellDef="let row" dir="ltr">
+                    @if (row.value !== null) {
+                      {{ row.value | number: '1.0-2' }} {{ currencyLabel(row.currency) }}
+                    } @else {
+                      —
+                    }
+                  </td>
+                </ng-container>
                 <ng-container matColumnDef="sector">
                   <th mat-header-cell *matHeaderCellDef>סקטור</th>
                   <td mat-cell *matCellDef="let row">{{ row.sector ?? '—' }}</td>
@@ -98,6 +217,35 @@
                       <span dir="ltr">{{ row.avgBuyPrice }} {{ currencyLabel(row.currency) }}</span>
                     </span>
                   </div>
+                  <div class="mt-1 flex justify-between text-sm">
+                    @if (row.price !== null) {
+                      <span>
+                        מחיר:
+                        <span dir="ltr" data-testid="price"
+                          >{{ row.price | number: '1.2-2' }} {{ currencyLabel(row.currency) }}</span
+                        >
+                        @if (row.isStub) {
+                          <span class="text-xs text-muted">(הדגמה)</span>
+                        }
+                        @if (row.isStale) {
+                          <span class="text-xs text-danger">(לא עדכני)</span>
+                        }
+                      </span>
+                      <span dir="ltr" [class]="changeClass(row.dayChangePercent)"
+                        >{{ signed(row.dayChangePercent ?? 0) }}%</span
+                      >
+                    } @else {
+                      <span class="text-muted">אין מחיר</span>
+                    }
+                  </div>
+                  @if (row.value !== null) {
+                    <div class="mt-1 text-sm">
+                      שווי:
+                      <span dir="ltr"
+                        >{{ row.value | number: '1.0-2' }} {{ currencyLabel(row.currency) }}</span
+                      >
+                    </div>
+                  }
                 </li>
               }
             </ul>
@@ -113,9 +261,11 @@
             } @else {
               <ul>
                 @for (item of p.exposure[section.key]; track item.key) {
-                  <li class="flex justify-between py-1">
-                    <span dir="ltr">{{ item.key }}</span>
-                    <span dir="ltr">{{ item.percent }}%</span>
+                  <li class="flex justify-between py-1" data-testid="exposure-item">
+                    <span [attr.dir]="item.key === 'unknown' ? 'rtl' : 'ltr'">{{
+                      exposureKeyLabel(item.key)
+                    }}</span>
+                    <span dir="ltr">{{ item.percent | number: '1.0-2' }}%</span>
                   </li>
                 }
               </ul>

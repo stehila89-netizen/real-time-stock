@@ -10,6 +10,8 @@ export class LiveService implements OnDestroy {
   readonly state = signal<LiveState>('disconnected')
   /** Increments on every PortfolioChanged event. */
   readonly portfolioChanged = signal(0)
+  /** Increments on every QuoteUpdated event (new prices were stored). */
+  readonly quoteUpdated = signal(0)
 
   private connection?: HubConnection
 
@@ -23,6 +25,7 @@ export class LiveService implements OnDestroy {
     this.connection = connection
 
     connection.on('PortfolioChanged', () => this.portfolioChanged.update((n) => n + 1))
+    connection.on('QuoteUpdated', () => this.quoteUpdated.update((n) => n + 1))
     connection.onreconnecting(() => this.state.set('connecting'))
     connection.onreconnected(() => this.state.set('connected'))
     connection.onclose(() => this.state.set('disconnected'))

@@ -64,6 +64,19 @@ describe('LiveService', () => {
     expect(live.portfolioChanged()).toBe(2)
   })
 
+  it('counts QuoteUpdated events separately from PortfolioChanged', async () => {
+    hub.connection.start.mockResolvedValue(undefined)
+    const live = TestBed.inject(LiveService)
+    await live.connect()
+
+    hub.handlers['QuoteUpdated']()
+    hub.handlers['QuoteUpdated']()
+    hub.handlers['QuoteUpdated']()
+
+    expect(live.quoteUpdated()).toBe(3)
+    expect(live.portfolioChanged()).toBe(0)
+  })
+
   it('stays disconnected when the server is unreachable', async () => {
     hub.connection.start.mockRejectedValue(new Error('down'))
     const live = TestBed.inject(LiveService)

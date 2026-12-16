@@ -21,6 +21,16 @@ export interface Exposure {
 export interface Portfolio {
   asOf: string
   positionCount: number
+  positionsWithoutPrice: number
   totals: CurrencyTotal[]
+  /** Combined value in ILS; null when a USD position needs the manual rate and it is not set. */
+  totalValueIls: number | null
+  totalDayPnlIls: number | null
+  fxUsdIls: number | null
+  fxMissing: boolean
+  hasStubQuotes: boolean
+  hasStaleQuotes: boolean
+  /** The oldest price time among priced positions. */
+  oldestQuoteAsOf: string | null
   exposure: Exposure
 }

@@ -1,4 +1,7 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+
+/* Utility classes come from the app only; the e2e tests contain selectors that look like classes. */
+@source not "../tests";
 
 /* Design tokens: declare here, expose to utilities via @theme inline. */
 :root {
@@ -13,7 +16,7 @@
   --sd-danger: #b91c1c;
   --sd-radius: 0.75rem;
   --sd-nav-width: 14rem;
-  --sd-font: "Segoe UI", "Heebo", "Arial", system-ui, sans-serif;
+  --sd-font: 'Segoe UI', 'Heebo', 'Arial', system-ui, sans-serif;
 
   /* Angular Material system tokens, overriding the prebuilt theme. */
   --mat-sys-primary: var(--sd-primary);
