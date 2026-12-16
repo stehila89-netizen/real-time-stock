@@ -21,6 +21,7 @@ public class StockDeskFactory : WebApplicationFactory<Program>
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Finnhub:ApiKey"] = "",
+            ["Anthropic:ApiKey"] = "",
             ["Fx:UsdIls"] = "0",
         }));
         builder.ConfigureServices(services =>

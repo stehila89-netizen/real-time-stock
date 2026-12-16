@@ -1,6 +1,6 @@
 # Plan 004 — Natural-language rules powered by Claude
 
-Status: active
+Status: done
 Owner: Tehila
 Last updated: 2026-12-16
 Backlog task: `Natural-language rules: type a rule in Hebrew, Claude translates it to a structured rule, you preview and approve before it is saved | stack:full` (`.plan/000-backlog.md`)
@@ -61,6 +61,16 @@ Answer inline by replacing the "Answer:" line. The recommendation is used if lef
 
 ## Status note
 Approved on 2026-12-16 with all recommendations. **Blocked until the Rules task is done** (Question 1): the Rules plan is `005-2026-12-16-rules.md`. It includes `DailyChange` (Question 2). Execution of this plan starts after plan 005 is done.
+
+## Build notes (2026-12-16)
+Built after plan 005. Decisions made while building, none of which change the approved scope:
+- **Official SDK**: `Anthropic` 13.22.0 (the official C# SDK, above the required 10). API checked against the SDK documentation, not memory.
+- **Structured output instead of forced tool use**: `output_config.format` (JSON schema). The current models reject a forced `tool_choice`, and "cannot translate" is simply `outcome: cannot_map` in the same schema. Every field is required and no extra field is allowed.
+- **No `temperature`**: the small model rejects non-default sampling values, so the plan's "low temperature" is dropped.
+- **Preview wording lives in one place**: the frontend words the preview with `ruleSentence`, the same function that words the saved rule, so what you approve is exactly what you later see in the list. The server returns the structured rule only. Still no Claude text on screen.
+- **Extra layer `IClaudeMessageClient`** between the parser and the SDK, so tests record the exact request (V5) and no test touches the network. The `E2E` environment uses `E2eClaudeMessageClient` (keyword answers).
+- **Endpoint does not need the portfolio from the caller**: `IRuleParserService.ParseAsync(text, ct)` reads the sector and country names itself.
+- V13 (one real sentence) is open until the key is set.
 
 ## Steps
 1. Read the Rules task result (entity, rule types, endpoints) and the `add-rule-type` and `error-handling` skills. Verify the official `Anthropic` package API and structured-output / tool-use parameters against platform.claude.com.

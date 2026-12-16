@@ -30,6 +30,8 @@ Use the canonical term in code and routes; the UI shows the Hebrew label. Never 
 | Poll | `Poll` | — | One cycle of fetching quotes and evaluating rules. | refresh, tick |
 | Rule | `Rule` | חוק | A limit the user set on their own portfolio: type, optional symbol or group, threshold in percent. Stored. | alert, policy |
 | Violation | `Violation` | הפרה | A fact: an enabled rule is broken on the current prices. Computed, never stored. | alert, warning |
+| Rule preview | `RulePreview` | תצוגה מקדימה של כלל | A rule Claude translated from the user's sentence and the server validated. Not stored until the user presses "שמירה". | draft rule, suggestion |
+| Rule parse result | `RuleParseResult` | — | Outcome of translating a sentence: a validated rule, or an error code (`rule_unclear`, `rule_unknown_symbol`, `rule_value_invalid`, `parser_unavailable`) with a Hebrew message. | |
 | Dashboard | feature folder `portfolio` | לוח בקרה | The screen showing the portfolio. | home |
 
 Currencies: `Ils`, `Usd`. MVP converts with the single manual rate `Fx:UsdIls`.

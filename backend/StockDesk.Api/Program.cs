@@ -19,6 +19,8 @@ builder.Services.AddControllers().ConfigureApiBehaviorOptions(options =>
 });
 builder.Services.AddSignalR();
 builder.Services.AddStockDesk(builder.Configuration);
+if (builder.Environment.IsEnvironment("E2E"))
+    builder.Services.AddSingleton<StockDesk.Api.Services.RuleParsing.IClaudeMessageClient, E2eClaudeMessageClient>();
 
 // Uploads stay in memory: ASP.NET would otherwise spill files over 64 KB to a temp file on disk.
 builder.Services.Configure<FormOptions>(options =>

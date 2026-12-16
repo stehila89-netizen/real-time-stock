@@ -5,6 +5,7 @@ using StockDesk.Api.Parsers;
 using StockDesk.Api.Providers;
 using StockDesk.Api.Repositories;
 using StockDesk.Api.Services;
+using StockDesk.Api.Services.RuleParsing;
 using StockDesk.Api.Services.Rules;
 
 namespace StockDesk.Api.Infrastructure;
@@ -20,6 +21,7 @@ public static class ServiceCollectionExtensions
         services.Configure<FinnhubOptions>(config.GetSection(FinnhubOptions.Section));
         services.Configure<FxOptions>(config.GetSection(FxOptions.Section));
         services.Configure<MarketCalendarOptions>(config.GetSection(MarketCalendarOptions.Section));
+        services.Configure<AnthropicOptions>(config.GetSection(AnthropicOptions.Section));
 
         services.AddDbContext<StockDeskDbContext>(options =>
             options.UseSqlServer(config.GetConnectionString("StockDesk")));
@@ -36,6 +38,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IRuleEvaluator, DrawdownEvaluator>();
         services.AddSingleton<IRuleEvaluator, DailyChangeEvaluator>();
         services.AddSingleton<IViolationNotifier, ViolationNotifier>();
+        services.AddSingleton<IClaudeMessageClient, AnthropicMessageClient>();
+        services.AddScoped<IRuleParserService, ClaudeRuleParserService>();
         services.AddScoped<IPortfolioService, PortfolioService>();
         services.AddScoped<IQuoteService, QuoteService>();
         services.AddScoped<IPositionService, PositionService>();
