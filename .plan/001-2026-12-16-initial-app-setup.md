@@ -1,6 +1,6 @@
 # Plan 001 — Setup an initial working app
 
-Status: active
+Status: done
 Owner: Tehila
 Last updated: 2026-12-16
 Backlog task: `Setup an initial working app | stack:full` (`.plan/000-backlog.md`)

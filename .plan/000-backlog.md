@@ -7,7 +7,6 @@ Format:
 
 
 Current queue:
-- [ ] Setup an initial working app | stack:full
 
 <!--
 RULE FOR EVERY AGENT AND THE DEV LOOP:
@@ -35,3 +34,4 @@ Priority order, highest first. Lines are intentionally written as plain text (no
 13. Direct broker connection, only if a read-only API becomes available | stack:full
 
 ## DONE
+- [x] Setup an initial working app | stack:full — plan `001-2026-12-16-initial-app-setup.md`
