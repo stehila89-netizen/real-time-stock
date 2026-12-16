@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+/* Design tokens: declare here, expose to utilities via @theme inline. */
+:root {
+  --sd-surface: #f4f6f8;
+  --sd-card: #ffffff;
+  --sd-text: #1b1f24;
+  --sd-muted: #5b6672;
+  --sd-border: #dde1e6;
+  --sd-primary: #1d4ed8;
+  --sd-on-primary: #ffffff;
+  --sd-ok: #15803d;
+  --sd-danger: #b91c1c;
+  --sd-radius: 0.75rem;
+  --sd-nav-width: 14rem;
+  --sd-font: "Segoe UI", "Heebo", "Arial", system-ui, sans-serif;
+
+  /* Angular Material system tokens, overriding the prebuilt theme. */
+  --mat-sys-primary: var(--sd-primary);
+  --mat-sys-on-primary: var(--sd-on-primary);
+}
+
+@theme inline {
+  --color-surface: var(--sd-surface);
+  --color-card: var(--sd-card);
+  --color-text: var(--sd-text);
+  --color-muted: var(--sd-muted);
+  --color-border: var(--sd-border);
+  --color-primary: var(--sd-primary);
+  --color-on-primary: var(--sd-on-primary);
+  --color-ok: var(--sd-ok);
+  --color-danger: var(--sd-danger);
+  --radius-card: var(--sd-radius);
+  --spacing-nav: var(--sd-nav-width);
+  --font-sans: var(--sd-font);
+}
+
+body {
+  margin: 0;
+  background: var(--sd-surface);
+  color: var(--sd-text);
+  font-family: var(--sd-font);
+}

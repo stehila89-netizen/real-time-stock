@@ -1,0 +1,62 @@
+<app-page-header title="תיק">
+  <button
+    actions
+    type="button"
+    class="inline-flex items-center gap-2 rounded-card border border-border bg-card px-3 py-2 text-sm hover:bg-surface"
+    (click)="load()"
+  >
+    <svg lucideRefreshCw class="size-4"></svg>
+    רענון
+  </button>
+</app-page-header>
+
+@switch (state()) {
+  @case ('loading') {
+    <div class="rounded-card bg-card p-8 text-center text-muted" data-testid="loading">טוען...</div>
+  }
+  @case ('error') {
+    <app-empty-state message="לא הצלחנו לטעון את התיק. נסה לרענן." />
+  }
+  @default {
+    @if (portfolio(); as p) {
+      <section class="mb-4 grid gap-3 sm:grid-cols-2" data-testid="summary">
+        <div class="rounded-card border border-border bg-card p-4">
+          <div class="text-sm text-muted">מספר פוזיציות</div>
+          <div class="text-3xl font-semibold" dir="ltr" data-testid="position-count">
+            {{ p.positionCount }}
+          </div>
+        </div>
+        <div class="rounded-card border border-border bg-card p-4">
+          <div class="text-sm text-muted">נתונים נכונים ל</div>
+          <div class="text-lg" dir="ltr">{{ p.asOf | date: 'dd/MM/yyyy HH:mm:ss' }}</div>
+        </div>
+      </section>
+
+      @if (p.positionCount === 0) {
+        <app-empty-state message="אין עדיין פוזיציות בתיק. ייבוא מקובץ יתווסף בהמשך." />
+      }
+
+      <div class="mt-4 flex flex-col gap-3">
+        @for (section of sections; track section.key) {
+          <mat-expansion-panel [expanded]="true">
+            <mat-expansion-panel-header>
+              <mat-panel-title>{{ section.title }}</mat-panel-title>
+            </mat-expansion-panel-header>
+            @if (p.exposure[section.key].length === 0) {
+              <p class="text-muted">אין נתונים להצגה.</p>
+            } @else {
+              <ul>
+                @for (item of p.exposure[section.key]; track item.key) {
+                  <li class="flex justify-between py-1">
+                    <span dir="ltr">{{ item.key }}</span>
+                    <span dir="ltr">{{ item.percent }}%</span>
+                  </li>
+                }
+              </ul>
+            }
+          </mat-expansion-panel>
+        }
+      </div>
+    }
+  }
+}

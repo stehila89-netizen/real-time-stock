@@ -1,0 +1,73 @@
+<div class="min-h-screen md:flex">
+  <nav
+    class="flex gap-1 overflow-x-auto border-b border-border bg-card p-2 md:w-nav md:shrink-0 md:flex-col md:border-b-0 md:border-e md:p-4"
+    aria-label="ניווט ראשי"
+  >
+    <a
+      routerLink="/portfolio"
+      routerLinkActive="bg-primary text-on-primary"
+      class="flex items-center gap-2 whitespace-nowrap rounded-card px-3 py-2"
+    >
+      <svg lucideLayoutDashboard class="size-5"></svg>
+      תיק
+    </a>
+    <a
+      routerLink="/watch"
+      routerLinkActive="bg-primary text-on-primary"
+      class="flex items-center gap-2 whitespace-nowrap rounded-card px-3 py-2"
+    >
+      <svg lucideEye class="size-5"></svg>
+      רשימת מעקב
+    </a>
+    <a
+      routerLink="/rule"
+      routerLinkActive="bg-primary text-on-primary"
+      class="flex items-center gap-2 whitespace-nowrap rounded-card px-3 py-2"
+    >
+      <svg lucideShieldCheck class="size-5"></svg>
+      חוקים
+    </a>
+    <a
+      routerLink="/trade"
+      routerLinkActive="bg-primary text-on-primary"
+      class="flex items-center gap-2 whitespace-nowrap rounded-card px-3 py-2"
+    >
+      <svg lucideNotebookPen class="size-5"></svg>
+      יומן מסחר
+    </a>
+    <a
+      routerLink="/import"
+      routerLinkActive="bg-primary text-on-primary"
+      class="flex items-center gap-2 whitespace-nowrap rounded-card px-3 py-2"
+    >
+      <svg lucideUpload class="size-5"></svg>
+      ייבוא
+    </a>
+  </nav>
+
+  <div class="min-w-0 flex-1">
+    <div class="flex items-center justify-between border-b border-border bg-card px-4 py-2">
+      <span class="font-semibold">StockDesk</span>
+      <span
+        class="flex items-center gap-2 text-sm"
+        data-testid="live-status"
+        [attr.data-state]="live.state()"
+      >
+        @if (live.state() === 'connected') {
+          <svg lucideWifi class="size-4 text-ok"></svg>
+          מחובר
+        } @else if (live.state() === 'connecting') {
+          <svg lucideWifi class="size-4 text-muted"></svg>
+          מתחבר...
+        } @else {
+          <svg lucideWifiOff class="size-4 text-danger"></svg>
+          לא מחובר
+        }
+      </span>
+    </div>
+    <main class="p-4 md:p-6">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+<ngx-sonner-toaster dir="rtl" position="top-left" />
