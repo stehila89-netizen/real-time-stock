@@ -4,6 +4,7 @@ import { Observable } from 'rxjs'
 import { ImportResult } from '../models/import-result.model'
 import { Portfolio } from '../models/portfolio.model'
 import { Position } from '../models/position.model'
+import { RulePreview } from '../models/rule-preview.model'
 import { Rule, RuleRequest } from '../models/rule.model'
 import { Violations } from '../models/violation.model'
 import { API_URL } from './api-config'
@@ -22,6 +23,11 @@ export class ApiService {
 
   getRules(): Observable<Rule[]> {
     return this.http.get<Rule[]>(`${API_URL}/api/rule`)
+  }
+
+  /** Translates the user's sentence into a rule preview. Saves nothing. */
+  parseRule(text: string): Observable<RulePreview> {
+    return this.http.post<RulePreview>(`${API_URL}/api/rule/parse`, { text })
   }
 
   createRule(rule: RuleRequest): Observable<Rule> {

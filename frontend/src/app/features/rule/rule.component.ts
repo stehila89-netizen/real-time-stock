@@ -6,13 +6,14 @@ import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatInputModule } from '@angular/material/input'
 import { MatSelectModule } from '@angular/material/select'
 import { MatSlideToggleModule } from '@angular/material/slide-toggle'
-import { LucidePencil, LucidePlus, LucideTrash2 } from '@lucide/angular'
+import { LucidePencil, LucidePlus, LucideSparkles, LucideTrash2 } from '@lucide/angular'
 import { toast } from 'ngx-sonner'
 import { forkJoin } from 'rxjs'
 import { ApiService } from '../../core/api.service'
 import { ViolationService } from '../../core/violation.service'
 import { ApiError } from '../../models/api-error.model'
 import { Position } from '../../models/position.model'
+import { RulePreview } from '../../models/rule-preview.model'
 import { GroupKindCode, Rule, RuleRequest, RuleTypeCode } from '../../models/rule.model'
 import { EmptyStateComponent } from '../../shared/empty-state.component'
 import { PageHeaderComponent } from '../../shared/page-header.component'
@@ -35,6 +36,9 @@ export interface RuleStatus {
   text: string
 }
 
+/** Longest sentence the server accepts. */
+export const MAX_SENTENCE = 500
+
 /** Value of the group-name select that means "type the name myself". */
 export const OTHER_GROUP = '__other__'
 
@@ -50,6 +54,7 @@ export const OTHER_GROUP = '__other__'
     MatSlideToggleModule,
     LucidePlus,
     LucidePencil,
+    LucideSparkles,
     LucideTrash2,
   ],
   templateUrl: './rule.component.html',
@@ -78,6 +83,13 @@ export class RuleComponent {
   readonly groupKindLabel = groupKindLabel
   readonly currencyName = currencyName
   readonly ruleSentence = ruleSentence
+
+  // Natural-language entry: the sentence, the preview Claude's answer became, and what went wrong.
+  readonly maxSentence = MAX_SENTENCE
+  readonly sentence = this.fb.nonNullable.control('', [Validators.maxLength(MAX_SENTENCE)])
+  readonly translating = signal(false)
+  readonly preview = signal<RuleRequest | null>(null)
+  readonly translateError = signal<string | null>(null)
 
   readonly form = this.fb.nonNullable.group({
     type: this.fb.nonNullable.control<RuleTypeCode>('MaxPosition'),
@@ -149,8 +161,74 @@ export class RuleComponent {
     this.formOpen.set(true)
   }
 
+  translate(): void {
+    if (this.translating()) return
+    const text = this.sentence.value.trim()
+    if (!text) {
+      this.translateError.set('יש לכתוב את הכלל במילים שלך')
+      return
+    }
+    if (text.length > MAX_SENTENCE) {
+      this.translateError.set(`המשפט ארוך מדי (עד ${MAX_SENTENCE} תווים)`)
+      return
+    }
+    this.translating.set(true)
+    this.translateError.set(null)
+    this.preview.set(null)
+    this.api.parseRule(text).subscribe({
+      next: (result: RulePreview) => {
+        this.translating.set(false)
+        this.preview.set(result.rule)
+      },
+      error: (response: HttpErrorResponse) => {
+        this.translating.set(false)
+        const body = response.error as ApiError | null
+        this.translateError.set(
+          body?.error?.message ?? 'התרגום נכשל. אפשר להוסיף את הכלל ידנית בטופס.',
+        )
+      },
+    })
+  }
+
+  /** The only way a translated rule is saved: the user presses "שמירה" on the preview. */
+  savePreview(): void {
+    const rule = this.preview()
+    if (!rule || this.saving()) return
+    this.saving.set(true)
+    this.api.createRule(rule).subscribe({
+      next: () => {
+        this.saving.set(false)
+        toast.success('הכלל נשמר')
+        this.preview.set(null)
+        this.sentence.reset('')
+        this.reload()
+      },
+      error: (response: HttpErrorResponse) => {
+        this.saving.set(false)
+        const body = response.error as ApiError | null
+        this.translateError.set(body?.error?.message ?? 'שמירת הכלל נכשלה. נסה שוב')
+      },
+    })
+  }
+
+  /** Opens the normal form with the previewed rule filled in. */
+  editPreview(): void {
+    const rule = this.preview()
+    if (!rule) return
+    this.preview.set(null)
+    this.fillForm(rule, null)
+  }
+
+  discardPreview(): void {
+    this.preview.set(null)
+  }
+
   edit(rule: Rule): void {
-    this.editingId.set(rule.id)
+    this.fillForm(rule, rule.id)
+  }
+
+  private fillForm(rule: RuleRequest, id: number | null): void {
+    this.editingId.set(id)
     this.formErrors.set([])
     this.form.reset({
       type: rule.type,

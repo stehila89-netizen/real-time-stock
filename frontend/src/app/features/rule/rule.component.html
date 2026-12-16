@@ -20,6 +20,74 @@
   }
   @default {
     <div class="flex flex-col gap-3">
+      <section class="rounded-card border border-border bg-card p-4" data-testid="translate-card">
+        <form
+          class="flex flex-col gap-2 sm:flex-row sm:items-start"
+          (submit)="$event.preventDefault(); translate()"
+        >
+          <mat-form-field class="flex-1">
+            <mat-label>תאר כלל במילים שלך</mat-label>
+            <input
+              matInput
+              [formControl]="sentence"
+              [maxlength]="maxSentence"
+              data-testid="sentence"
+              placeholder="לא יותר מ-15% מהתיק בטכנולוגיה"
+            />
+            <mat-hint>המשפט שלך נשלח ל-Claude לתרגום בלבד, בלי כמויות ומחירים</mat-hint>
+          </mat-form-field>
+          <button
+            type="submit"
+            class="inline-flex items-center justify-center gap-2 rounded-card bg-primary px-4 py-3 text-on-primary disabled:opacity-50"
+            data-testid="translate"
+            [disabled]="translating()"
+          >
+            <svg lucideSparkles class="size-4"></svg>
+            {{ translating() ? 'מתרגם...' : 'תרגם לכלל' }}
+          </button>
+        </form>
+
+        @if (translateError(); as message) {
+          <p class="mt-3 text-danger" role="alert" data-testid="translate-error">{{ message }}</p>
+        }
+
+        @if (preview(); as rule) {
+          <div class="mt-3 rounded-card border border-border p-3" data-testid="rule-preview">
+            <div class="text-sm text-muted">כך הבנתי את הכלל. הוא לא יישמר עד שתאשר:</div>
+            <div class="mt-1 font-semibold" data-testid="preview-sentence">
+              {{ ruleSentence(rule) }}
+            </div>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                class="rounded-card bg-primary px-4 py-2 text-on-primary disabled:opacity-50"
+                data-testid="preview-save"
+                [disabled]="saving()"
+                (click)="savePreview()"
+              >
+                שמירה
+              </button>
+              <button
+                type="button"
+                class="rounded-card border border-border bg-card px-4 py-2"
+                data-testid="preview-edit"
+                (click)="editPreview()"
+              >
+                עריכה
+              </button>
+              <button
+                type="button"
+                class="rounded-card border border-border bg-card px-4 py-2"
+                data-testid="preview-discard"
+                (click)="discardPreview()"
+              >
+                ביטול
+              </button>
+            </div>
+          </div>
+        }
+      </section>
+
       @if (formOpen()) {
         <form
           class="rounded-card border border-border bg-card p-4"

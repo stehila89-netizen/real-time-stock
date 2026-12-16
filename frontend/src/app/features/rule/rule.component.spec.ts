@@ -1,12 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http'
 import { signal } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
-import { of, throwError } from 'rxjs'
+import { Observable, of, throwError } from 'rxjs'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiService } from '../../core/api.service'
 import { ViolationService } from '../../core/violation.service'
 import { Position } from '../../models/position.model'
-import { Rule } from '../../models/rule.model'
+import { Rule, RuleRequest } from '../../models/rule.model'
 import { Violations } from '../../models/violation.model'
 import { RuleComponent } from './rule.component'
 
@@ -44,6 +44,15 @@ const position = (symbol: string, sector: string | null, country: string | null)
   isStale: false,
 })
 
+const previewRule: RuleRequest = {
+  type: 'DailyChange',
+  symbol: 'TEVA',
+  groupKind: null,
+  groupValue: null,
+  threshold: 5,
+  enabled: true,
+}
+
 const none: Violations = {
   asOf: '2026-12-16T10:00:00Z',
   violations: [],
@@ -60,6 +69,9 @@ function setup(options: { rules?: Rule[]; violations?: Violations | null } = {})
     createRule: vi.fn((r) => of({ ...rule(), ...r })),
     updateRule: vi.fn((_id: number, r) => of({ ...rule(), ...r })),
     deleteRule: vi.fn(() => of(undefined)),
+    parseRule: vi.fn<(text: string) => Observable<{ rule: RuleRequest }>>(() =>
+      of({ rule: previewRule }),
+    ),
   }
   const violations = {
     result: signal(options.violations === undefined ? none : options.violations),
@@ -366,5 +378,148 @@ describe('RuleComponent', () => {
     fixture.detectChanges()
 
     expect(text(el, 'empty-state')).toContain('לא הצלחנו לטעון')
+  })
+
+  describe('natural-language entry', () => {
+    const type = (fixture: { detectChanges(): void }, component: RuleComponent, value: string) => {
+      component.sentence.setValue(value)
+      fixture.detectChanges()
+    }
+
+    it('shows the field and the translate button above the list', async () => {
+      const { fixture, el } = setup({ rules: [rule()] })
+      await fixture.whenStable()
+      fixture.detectChanges()
+
+      const card = el.querySelector('[data-testid="translate-card"]') as HTMLElement
+      const list = el.querySelector('[data-testid="rule-list"]') as HTMLElement
+      expect(card.textContent).toContain('תאר כלל במילים שלך')
+      expect(text(el, 'translate')).toBe('תרגם לכלל')
+      expect(card.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it('translating shows the preview as a Hebrew sentence and saves nothing', async () => {
+      const { fixture, el, api, click, component } = setup()
+      await fixture.whenStable()
+      type(fixture, component, 'טבע יורדת 5% ביום')
+
+      click('translate')
+
+      expect(api.parseRule).toHaveBeenCalledWith('טבע יורדת 5% ביום')
+      expect(text(el, 'preview-sentence')).toBe('ירידה יומית של 5% או יותר ב-TEVA')
+      expect(api.createRule).not.toHaveBeenCalled()
+    })
+
+    it('saves only when the user presses save on the preview', async () => {
+      const { fixture, el, api, click, violations, component } = setup()
+      await fixture.whenStable()
+      type(fixture, component, 'טבע יורדת 5% ביום')
+      click('translate')
+
+      click('preview-save')
+
+      expect(api.createRule).toHaveBeenCalledTimes(1)
+      expect(api.createRule).toHaveBeenCalledWith(previewRule)
+      expect(violations.refresh).toHaveBeenCalled()
+      expect(el.querySelector('[data-testid="rule-preview"]')).toBeNull()
+      expect(component.sentence.value).toBe('')
+    })
+
+    it('"עריכה" opens the normal form filled in and does not save', async () => {
+      const { fixture, el, api, click, component } = setup()
+      await fixture.whenStable()
+      type(fixture, component, 'טבע יורדת 5% ביום')
+      click('translate')
+
+      click('preview-edit')
+
+      expect(el.querySelector('[data-testid="rule-form"]')).not.toBeNull()
+      expect(component.form.getRawValue()).toMatchObject({
+        type: 'DailyChange',
+        symbol: 'TEVA',
+        threshold: 5,
+      })
+      expect(component.editingId()).toBeNull()
+      expect(el.querySelector('[data-testid="rule-preview"]')).toBeNull()
+      expect(api.createRule).not.toHaveBeenCalled()
+    })
+
+    it('discarding the preview removes it without saving', async () => {
+      const { fixture, el, api, click, component } = setup()
+      await fixture.whenStable()
+      type(fixture, component, 'טבע יורדת 5% ביום')
+      click('translate')
+
+      click('preview-discard')
+
+      expect(el.querySelector('[data-testid="rule-preview"]')).toBeNull()
+      expect(api.createRule).not.toHaveBeenCalled()
+    })
+
+    it('shows the server message when the sentence is unclear and no preview', async () => {
+      const { fixture, el, api, click, component } = setup()
+      await fixture.whenStable()
+      api.parseRule.mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 422,
+              error: { error: { code: 'rule_unclear', message: 'לא הצלחתי להפוך את המשפט לכלל' } },
+            }),
+        ),
+      )
+      type(fixture, component, 'מה דעתך על השוק?')
+
+      click('translate')
+
+      expect(text(el, 'translate-error')).toContain('לא הצלחתי להפוך את המשפט לכלל')
+      expect(el.querySelector('[data-testid="rule-preview"]')).toBeNull()
+    })
+
+    it('shows a Hebrew fallback when the server cannot be reached', async () => {
+      const { fixture, el, api, click, component } = setup()
+      await fixture.whenStable()
+      api.parseRule.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })))
+      type(fixture, component, 'משפט')
+
+      click('translate')
+
+      expect(text(el, 'translate-error')).toContain('אפשר להוסיף את הכלל ידנית')
+    })
+
+    it('does not call the server for an empty sentence', async () => {
+      const { fixture, el, api, click } = setup()
+      await fixture.whenStable()
+
+      click('translate')
+
+      expect(api.parseRule).not.toHaveBeenCalled()
+      expect(text(el, 'translate-error')).toContain('יש לכתוב את הכלל')
+    })
+
+    it('does not call the server for a sentence over 500 characters', async () => {
+      const { fixture, el, api, click, component } = setup()
+      await fixture.whenStable()
+      type(fixture, component, 'א'.repeat(501))
+
+      click('translate')
+
+      expect(api.parseRule).not.toHaveBeenCalled()
+      expect(text(el, 'translate-error')).toContain('ארוך מדי')
+    })
+
+    it('a new translation replaces the old preview', async () => {
+      const { fixture, el, api, click, component } = setup()
+      await fixture.whenStable()
+      type(fixture, component, 'טבע יורדת 5% ביום')
+      click('translate')
+      api.parseRule.mockReturnValue(of({ rule: { ...previewRule, symbol: 'NICE', threshold: 7 } }))
+      type(fixture, component, 'נייס יורדת 7%')
+
+      click('translate')
+
+      expect(text(el, 'preview-sentence')).toContain('NICE')
+      expect(el.querySelectorAll('[data-testid="rule-preview"]').length).toBe(1)
+    })
   })
 })
