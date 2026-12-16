@@ -61,7 +61,9 @@ None. Single user, localhost only. Kestrel binds to `localhost`; CORS allows `ht
   - positions: `broker,symbol,market,quantity,avg_buy_price,currency,sector,country`
   - trades: `broker,symbol,market,side,quantity,price,currency,executed_at,external_id`
   - sample files: `backend/StockDesk.Tests/Samples/`
-- **Import semantics**: positions are a per-broker snapshot; trades are idempotent by `ExternalId`.
+- **Import semantics**: positions are a per-broker snapshot (only brokers present in the file are replaced); trades are idempotent by `(Broker, ExternalId)`.
+- **Import is all-or-nothing**: any invalid row means HTTP 422 with every error and its line, and nothing is written. Duplicate rows are errors. Tase pairs with Ils, Us with Usd. Dates need an offset. Prices are in main units (never agorot). Limits: 5 MB, 10,000 rows; uploads are held in memory, never written to disk. Own strict CSV reader (`CsvRecordReader`), no third-party CSV library.
+- **E2E isolation**: Playwright starts the API with `ASPNETCORE_ENVIRONMENT=E2E`, which uses database `StockDesk_E2E` (recreated at startup; refuses any DB name not ending in `_E2E`). The e2e global setup aborts unless `/api/health` reports `E2E`, so the dev API on port 5080 must be stopped before `npm run test:e2e`.
 - **Sector and country**: from the provider profile where available (US); editable by the user on the stock; TASE stays manual until a real provider exists.
 - **FX in the MVP**: ILS/USD live conversion is out of scope (deferred in `.plan/000-backlog.md`), but totals and percentages need one common currency. The MVP uses one manually set rate `Fx:UsdIls`, always shown in the UI. *Confirmed by the user (2026-12-16).*
 - **Rule types in the MVP**: `MaxPosition`, `MaxGroup`, `Drawdown` (chosen by the team lead on the user's behalf; add more with the `add-rule-type` skill).
@@ -76,5 +78,6 @@ None. Single user, localhost only. Kestrel binds to `localhost`; CORS allows `ht
 - Versions at setup: .NET 10 (LTS), EF Core 10, Angular 22, Angular Material 22, Tailwind 4, Vitest 5, Playwright.
 
 ## Change Log
+- 2026-12-16 — Generic CSV import built (plan 002): `POST /api/import`, `GET /api/position`, `Trade` entity, positions table on the portfolio screen, import screen, isolated E2E environment.
 - 2026-12-16 — Initial app skeleton built (plan 001): empty `GET /api/portfolio` through all layers to LocalDB, SignalR connection, Hebrew RTL shell with five placeholder screens.
 - 2026-12-16 — Initial architecture and decisions recorded from the MVP brief.

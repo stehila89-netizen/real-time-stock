@@ -30,7 +30,7 @@ dotnet user-secrets set "Finnhub:ApiKey" "<key>" --project backend/StockDesk.Api
 cd frontend && npm start          # http://localhost:4200
 cd frontend && npm run build
 cd frontend && npm test           # unit
-cd frontend && npm run test:e2e   # Playwright
+cd frontend && npm run test:e2e   # Playwright; stop the dev API first (e2e starts its own on :5080 with DB StockDesk_E2E)
 cd frontend && npm run typecheck
 cd frontend && npm run lint
 npm test                          # repo root: hooks + conventions

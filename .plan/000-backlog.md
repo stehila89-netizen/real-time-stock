@@ -7,6 +7,7 @@ Format:
 
 
 Current queue:
+(empty)
 
 <!--
 RULE FOR EVERY AGENT AND THE DEV LOOP:
@@ -35,3 +36,4 @@ Priority order, highest first. Lines are intentionally written as plain text (no
 
 ## DONE
 - [x] Setup an initial working app | stack:full — plan `001-2026-12-16-initial-app-setup.md`
+- [x] Import positions and trades from the generic CSV | stack:full — plan `002-2026-12-16-csv-import.md`

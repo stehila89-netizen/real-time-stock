@@ -20,6 +20,8 @@ Use the canonical term in code and routes; the UI shows the Hebrew label. Never 
 | Trade | `Trade`, `/api/trade` | עסקה | One executed buy or sell, with `entryReason` / `exitReason`. The journal is a list of trades. | journal entry, transaction, order |
 | Import | `Import`, `/api/import` | ייבוא | Uploading a broker export file. A positions import is a per-broker snapshot. | upload, sync |
 | Parser | `IBrokerImportParser` | — | Turns one broker's file format into positions and trades. | reader, importer |
+| Import format | `ImportFormat` (`GenericCsv`) | פורמט ייבוא | Which file layout a parser reads. A format is a layout, not a broker; the file's `broker` column says whose data it is. | file type |
+| External id | `ExternalId` | מזהה חיצוני | The broker's own id of a trade. With the broker it makes a trade unique, so re-importing never duplicates. | trade id, reference |
 | Provider | `IMarketDataProvider` | — | A source of quotes, profiles and volume for one market. | feed, source, API client |
 | Exposure | `Exposure` | חשיפה | Share of portfolio value along one dimension: stock, sector, country or currency. | allocation, weight |
 | Daily P&L | `DayPnl` | רווח/הפסד יומי | Value change versus the previous close. | daily gain |
