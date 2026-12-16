@@ -1,2 +1,105 @@
-<app-page-header title="ייבוא" />
-<app-empty-state message="המסך ייבנה בהמשך." />
+<app-page-header title="ייבוא">
+  <label
+    actions
+    class="inline-flex cursor-pointer items-center gap-2 rounded-card bg-primary px-3 py-2 text-sm text-on-primary focus-within:outline-2"
+  >
+    <svg lucideFileSpreadsheet class="size-4"></svg>
+    בחירת קובץ
+    <input
+      type="file"
+      accept=".csv,text/csv"
+      class="sr-only"
+      data-testid="file-input"
+      (change)="onFileChosen($event)"
+    />
+  </label>
+</app-page-header>
+
+<div class="flex flex-col gap-3">
+  @if (file(); as f) {
+    <section
+      class="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-card p-4"
+      data-testid="selected-file"
+    >
+      <div>
+        <div class="font-semibold" dir="ltr">{{ f.name }}</div>
+        <div class="text-sm text-muted">{{ sizeLabel(f) }}</div>
+      </div>
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 rounded-card bg-primary px-4 py-2 text-on-primary disabled:opacity-50"
+        data-testid="upload-button"
+        [disabled]="uploading()"
+        (click)="upload()"
+      >
+        <svg lucideUpload class="size-4"></svg>
+        {{ uploading() ? 'מייבא...' : 'ייבוא' }}
+      </button>
+    </section>
+  } @else {
+    <section
+      class="rounded-card border border-dashed border-border bg-card p-6 text-center text-muted"
+    >
+      בחר קובץ CSV בפורמט של StockDesk כדי לייבא פוזיציות או עסקאות.
+    </section>
+  }
+
+  @if (result(); as r) {
+    <section class="rounded-card border border-border bg-card p-4" data-testid="import-result">
+      <div class="font-semibold text-ok">{{ summary(r) }}</div>
+      <div class="text-sm text-muted">פורמט: {{ r.format }}</div>
+    </section>
+  }
+
+  @if (failure(); as message) {
+    <section class="rounded-card border border-danger bg-card p-4" data-testid="import-failure">
+      <div class="font-semibold text-danger">{{ message }}</div>
+      @if (errors().length > 0) {
+        <div class="mb-2 text-sm text-muted">
+          נמצאו {{ errors().length }} שגיאות. תקן את הקובץ והעלה אותו שוב.
+        </div>
+        <table mat-table [dataSource]="errors()" class="w-full" data-testid="error-table">
+          <ng-container matColumnDef="line">
+            <th mat-header-cell *matHeaderCellDef>שורה</th>
+            <td mat-cell *matCellDef="let row" dir="ltr">{{ row.line }}</td>
+          </ng-container>
+          <ng-container matColumnDef="message">
+            <th mat-header-cell *matHeaderCellDef>שגיאה</th>
+            <td mat-cell *matCellDef="let row">{{ row.message }}</td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="errorColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: errorColumns" data-testid="error-row"></tr>
+        </table>
+      }
+    </section>
+  }
+
+  <mat-expansion-panel [expanded]="false">
+    <mat-expansion-panel-header>
+      <mat-panel-title>פורמט הקובץ</mat-panel-title>
+    </mat-expansion-panel-header>
+    <div class="flex flex-col gap-3 text-sm">
+      <p>
+        קובץ CSV בקידוד UTF-8, עם שורת כותרת, מופרד בפסיקים. מספרים עם נקודה עשרונית וללא פסיק
+        אלפים. מחירים במטבע של השורה (שקלים, לא אגורות). ייבוא פוזיציות מחליף את כל הפוזיציות של
+        הברוקר שמופיע בקובץ. אם יש שורה שגויה, שום דבר לא נשמר.
+      </p>
+      <div>
+        <div class="font-semibold">פוזיציות</div>
+        <code dir="ltr" class="block rounded bg-surface p-2">
+          broker,symbol,market,quantity,avg_buy_price,currency,sector,country
+        </code>
+      </div>
+      <div>
+        <div class="font-semibold">עסקאות</div>
+        <code dir="ltr" class="block rounded bg-surface p-2">
+          broker,symbol,market,side,quantity,price,currency,executed_at,external_id
+        </code>
+      </div>
+      <p class="text-muted">
+        ברוקר: Meitav או Colmex. שוק: Tase או Us. מטבע: Ils או Usd (Tase עם Ils, Us עם Usd). כיוון:
+        Buy או Sell.
+      </p>
+    </div>
+  </mat-expansion-panel>
+</div>

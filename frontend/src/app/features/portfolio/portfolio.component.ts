@@ -8,12 +8,16 @@ import {
   untracked,
 } from '@angular/core'
 import { MatExpansionModule } from '@angular/material/expansion'
+import { MatTableModule } from '@angular/material/table'
 import { LucideRefreshCw } from '@lucide/angular'
 import { toast } from 'ngx-sonner'
+import { forkJoin } from 'rxjs'
 import { ApiService } from '../../core/api.service'
 import { LiveService } from '../../core/live.service'
 import { Exposure, Portfolio } from '../../models/portfolio.model'
+import { Position } from '../../models/position.model'
 import { EmptyStateComponent } from '../../shared/empty-state.component'
+import { brokerLabel, currencyLabel, marketLabel } from '../../shared/labels'
 import { PageHeaderComponent } from '../../shared/page-header.component'
 
 type LoadState = 'loading' | 'ready' | 'error'
@@ -24,6 +28,7 @@ type LoadState = 'loading' | 'ready' | 'error'
     PageHeaderComponent,
     EmptyStateComponent,
     MatExpansionModule,
+    MatTableModule,
     DatePipe,
     LucideRefreshCw,
   ],
@@ -37,6 +42,12 @@ export class PortfolioComponent {
 
   readonly state = signal<LoadState>('loading')
   readonly portfolio = signal<Portfolio | null>(null)
+  readonly positions = signal<Position[]>([])
+
+  readonly positionColumns = ['broker', 'symbol', 'market', 'quantity', 'avgBuyPrice', 'sector']
+  readonly brokerLabel = brokerLabel
+  readonly marketLabel = marketLabel
+  readonly currencyLabel = currencyLabel
 
   readonly sections: { key: keyof Exposure; title: string }[] = [
     { key: 'stock', title: 'חשיפה לפי מניה' },
@@ -55,9 +66,10 @@ export class PortfolioComponent {
 
   load(): void {
     this.state.set('loading')
-    this.api.getPortfolio().subscribe({
-      next: (portfolio) => {
+    forkJoin({ portfolio: this.api.getPortfolio(), positions: this.api.getPositions() }).subscribe({
+      next: ({ portfolio, positions }) => {
         this.portfolio.set(portfolio)
+        this.positions.set(positions)
         this.state.set('ready')
       },
       error: () => {
