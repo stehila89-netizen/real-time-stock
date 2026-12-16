@@ -70,6 +70,10 @@ None. Single user, localhost only. Kestrel binds to `localhost`; CORS allows `ht
 - **Volume average (decided)**: check what the Finnhub free tier offers. If daily volume history is unavailable, build the 20-day average from our own daily snapshots; until 20 days exist the UI shows "אין מספיק נתונים".
 - **TASE calendar (decided)**: trading days, hours and holidays are read from configuration, never hardcoded. Verify the current TASE schedule against the official calendar when implementing `MarketCalendarService`.
 
+- **Prices (plan 003)**: `PricePollingService` (BackgroundService) walks the symbols of each open market round-robin within the provider's call budget, upserts `Quote` rows and sends SignalR `QuoteUpdated`. A closed market gets one full pass after its close. A failure keeps the last quote, marks it stale and logs one warning per market per cycle. Screens read stored quotes only. `MarketCalendarService` reads per-market schedules from `MarketCalendar` config (time zone, trading days, per-weekday close, holidays, early closes).
+- **Portfolio math**: value = quantity x price; daily P&L = quantity x (price - previous close). Combined ILS figures and exposure need every priced position in ILS or the manual rate `Fx:UsdIls`; without it the API returns per-currency totals and `fxMissing`. Positions without a quote are counted and excluded.
+- **Finnhub client**: typed `HttpClient`, resilience handler (one retry on 5xx/network, never on 429), shared sliding-window call budget (`Finnhub:MaxCallsPerMinute`).
+
 ## Layout (as built)
 - `backend/StockDesk.sln`: `StockDesk.Api` (Controllers, Services, Repositories, Repositories/Configurations, Models, Dtos, Hubs, Options, Infrastructure, Providers/, Parsers/ reserved) and `StockDesk.Tests`.
 - `frontend/src/app/`: `core/` (api, live), `shared/` (page-header, empty-state), `models/`, `features/{portfolio,watch,rule,trade,import}`; single global stylesheet `frontend/src/globals.css`.
@@ -78,6 +82,7 @@ None. Single user, localhost only. Kestrel binds to `localhost`; CORS allows `ht
 - Versions at setup: .NET 10 (LTS), EF Core 10, Angular 22, Angular Material 22, Tailwind 4, Vitest 5, Playwright.
 
 ## Change Log
+- 2026-12-16 — Market prices built (plan 003): `Quote` entity, `IMarketDataProvider` with Finnhub and the TASE stub, market calendars, polling service, portfolio value / daily P&L / exposure, `GET /api/quote`, SignalR `QuoteUpdated`.
 - 2026-12-16 — Generic CSV import built (plan 002): `POST /api/import`, `GET /api/position`, `Trade` entity, positions table on the portfolio screen, import screen, isolated E2E environment.
 - 2026-12-16 — Initial app skeleton built (plan 001): empty `GET /api/portfolio` through all layers to LocalDB, SignalR connection, Hebrew RTL shell with five placeholder screens.
 - 2026-12-16 — Initial architecture and decisions recorded from the MVP brief.

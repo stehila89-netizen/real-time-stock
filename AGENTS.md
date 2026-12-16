@@ -25,6 +25,7 @@ dotnet tool restore
 dotnet ef migrations add <Name> --project backend/StockDesk.Api
 dotnet ef database update --project backend/StockDesk.Api
 dotnet user-secrets set "Finnhub:ApiKey" "<key>" --project backend/StockDesk.Api
+dotnet user-secrets set "Fx:UsdIls" "3.6" --project backend/StockDesk.Api   # manual USD/ILS rate for totals
 
 # frontend
 cd frontend && npm start          # http://localhost:4200

@@ -13,7 +13,7 @@ Use the canonical term in code and routes; the UI shows the Hebrew label. Never 
 | Broker | `Broker` (`Meitav`, `Colmex`) | ברוקר | Where a position or trade was held. | account, platform |
 | Position | `Position`, `/api/position` | פוזיציה | Quantity of one stock at one broker, with average buy price. | holding, lot |
 | Portfolio | `Portfolio`, `/api/portfolio` | תיק | All positions of both brokers combined. Totals, daily P&L and exposure. | account, wallet |
-| Quote | `Quote`, `/api/quote` | מחיר | Latest price of a stock with `asOf`, currency, volume and `isStub`. | tick, price point |
+| Quote | `Quote`, `/api/quote` | מחיר | Latest price of a stock with `asOf`, previous close, currency, `isStub` and `isStale` (volume arrives with the watchlist). | tick, price point |
 | Watch | `Watch`, `/api/watch` | מעקב | One stock on the watchlist. The screen is called "watchlist". | favorite, tracked item |
 | Rule | `Rule`, `/api/rule` | חוק | A condition the user defined about their own portfolio. Types: `MaxPosition`, `MaxGroup`, `Drawdown`. | alert rule, policy, limit |
 | Violation | `Violation`, `/api/violation` | חריגה | A rule currently broken, with the measured value and the limit. | alert, warning, breach |
